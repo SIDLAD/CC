@@ -6,31 +6,33 @@ using namespace std;
 
 //insert mintcode here
 
-#if defined (ONLINE_JUDGE) || !__has_include (</home/sidlad/Desktop/Coding Folder/c and cpp codes/Debug.h>)
+//insert randnum here
+
+#define DEBUG_HEADER "/home/sidlad/Desktop/Coding Folder/c and cpp codes/Debug.h"
+#if defined (ONLINE_JUDGE) || !__has_include (DEBUG_HEADER)
     void _exe() {}
     template <typename T, typename... V>
     const T& _exe(const T &t,const V&... v) {return t;}
     template <typename T, typename... V>
     T& _exe(T &t,V&... v) {return t;}
-    
     #define debug(x...) (_exe(x))
     
-    class CNothing {};
-
+    class CNothing {} cnothing;
     template <typename T>
-    const CNothing& operator<<(const CNothing& proxy, const T&)
-    {
-        return proxy;
-    }
-
-    const CNothing& operator<<(const CNothing& proxy, std::ostream& (*)(std::ostream&))
-    {
-        return proxy;
-    }
-    CNothing cnothing;
+    const CNothing& operator<<(const CNothing& proxy, const T&) {return proxy;}
+    const CNothing& operator<<(const CNothing& proxy, std::ostream& (*)(std::ostream&)) {return proxy;}
     #define cerr cnothing
 #else
-    #include </home/sidlad/Desktop/Coding Folder/c and cpp codes/Debug.h>
+    #include DEBUG_HEADER
+    #include <sys/resource.h>
+    struct _RunReport {
+        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        ~_RunReport() {
+            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+            rusage r; getrusage(RUSAGE_SELF, &r);
+            std::cerr << "time: " << ms << " ms, mem: " << r.ru_maxrss / 1024 << " MB" << std::endl;
+        }
+    } _runReport;
 #endif
 
 #define int long long
