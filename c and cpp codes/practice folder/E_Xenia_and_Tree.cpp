@@ -1,133 +1,86 @@
-#include <bits/stdc++.h>
-const long double EPS = 1e-10;
-const long long int M = (long long int) 1e9 + 7;//998'244'353;
+#include<bits/stdc++.h>
 using namespace std;
-//insert policy here
-
-//insert mintcode here
-
-//insert randnum here
-
-#if defined (ONLINE_JUDGE) || !__has_include (</home/sidlad/Desktop/Coding Folder/c and cpp codes/Debug.h>)
-    void _exe() {}
-    template <typename T, typename... V>
-    const T& _exe(const T &t,const V&... v) {return t;}
-    template <typename T, typename... V>
-    T& _exe(T &t,V&... v) {return t;}
-    #define debug(x...) (_exe(x))
-    
-    class CNothing {} cnothing;
-    template <typename T>
-    const CNothing& operator<<(const CNothing& proxy, const T&) {return proxy;}
-    const CNothing& operator<<(const CNothing& proxy, std::ostream& (*)(std::ostream&)) {return proxy;}
-    #define cerr cnothing
-#else
-    #include </home/sidlad/Desktop/Coding Folder/c and cpp codes/Debug.h>
-#endif
 
 #define int long long
-#define double long double
-#define all(x) (x).begin(),(x).end()
-#define endl '\n' //comment out for interactive problems
-#define cout(x) (x?cout<<"YES"<<endl:cout<<"NO"<<endl)
-#define range(it, start, end) for (auto it = start; it < end; it++)
-#define arrPut(var) for (auto &inVar : var) {cin >> inVar;}
-#define arrPrint(var) for (auto outVar : var) {cout << outVar << ' ';} cout << endl
 
-const int INF =
-#ifdef int
-    LONG_LONG_MAX/2
-#else
-    INT_MAX/2
-#endif
-;
+struct CD {
+    vector<vector<pair<int,int>>> ancestors;
+    vector<vector<int>>& edges;
+    vector<int> minDist;
+    vector<int> subtreeSz;
+    vector<bool> isRemoved;
+    int n;
 
-constexpr int LIM = (int)100000;
-
-int n,m;
-vector<int> edges[LIM + 1];
-int is_removed[LIM + 1];
-int subtree_sz[LIM + 1];
-
-vector<pair<int,int>> ancestors[LIM + 1];
-int min_dist[LIM + 1];
-
-void dfs_subsz(int node = 1, int p = -1)
-{
-    subtree_sz[node] = 1;
-    for(auto child: edges[node])if(p != child and !is_removed[child])
-    {
-        dfs_subsz(child,node);
-        subtree_sz[node] += subtree_sz[child];
-    }
-}
-
-void set_ancestor(int node, int centroid, int parent = -1, int dist = 0)
-{
-    for(auto child: edges[node])if(!is_removed[child] and child != parent)
-    {
-        set_ancestor(child,centroid,node,dist + 1);
+    CD(vector<vector<int>>& edges): edges(edges), n((int)(edges.size()) - 1) {
+        ancestors.resize(n + 1), minDist.resize(n + 1, LONG_LONG_MAX >> 2);
+        isRemoved.resize(n + 1), subtreeSz.resize(n + 1);
+        decompose();
     }
 
-    ancestors[node].emplace_back(centroid,dist);
-}
-
-int get_centroid(int node, int totsize, int parent = -1)
-{
-    for(auto child: edges[node])if(!is_removed[child] and child != parent)
-    {
-        if(subtree_sz[child] > totsize/2)return get_centroid(child,totsize, node);
+    void decompose(int root = 1) {
+        int tot = dfsSz(root);
+        int centroid = getCentroid(root, tot);
+        isRemoved[centroid] = true;
+        setDistance(centroid, centroid);
+        for(auto nbr: edges[centroid]) if(!isRemoved[nbr]) decompose(nbr);
     }
-    return node;
-}
 
-void centroid_decomposition(int node = 1)
-{
-    dfs_subsz(node);
-    int centroid = get_centroid(node, subtree_sz[node]);
-    is_removed[centroid] = 1;
-    set_ancestor(centroid,centroid);
-    for(auto nxt: edges[centroid])if(!is_removed[nxt])centroid_decomposition(nxt);
-}
+    int dfsSz(int node, int p=-1) {
+        subtreeSz[node] = 1;
+        for(auto nbr: edges[node]) if(nbr != p and !isRemoved[nbr]) {
+            subtreeSz[node] += dfsSz(nbr, node);
+        }
+        return subtreeSz[node];
+    }
 
-void update(int node)
-{
-    for(auto [ancestor, dist] : ancestors[node])
-        min_dist[ancestor] = min(min_dist[ancestor], dist);
-}
+    int getCentroid(int node, int tot, int p=-1) {
+        for(auto nbr: edges[node]) if(nbr != p and !isRemoved[nbr])
+            if(subtreeSz[nbr] * 2 > tot) return getCentroid(nbr, tot, node);
+        return node;
+    }
 
-int query(int node)
-{
-    int ans = INF;
-    for(auto [ancestor, dist]: ancestors[node])
-        ans = min(ans, dist + min_dist[ancestor]), debug(ancestor, min_dist[ancestor]);
-    return ans;
-}
+    void setDistance(int cur, int from, int curDist=0, int p=-1) {
+        ancestors[cur].emplace_back(from, curDist);
+        for(auto nbr: edges[cur]) if(nbr != p and !isRemoved[nbr])
+            setDistance(nbr, from, curDist + 1, cur);
+    }
 
-int32_t main(){
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL); cout.tie(NULL);
-    cout.precision(numeric_limits<double>::max_digits10);
-    // freopen("input.txt","r",stdin);
-    // freopen("output.txt","w",stdout);
-    memset(min_dist,0x3f,sizeof(min_dist));
-    cin>>n>>m;
-    for(int i=0;i<n-1;i++)
-    {
-        int a,b;
-        cin>>a>>b;
+    void set(int node) {
+        for(auto [anc, dist]: ancestors[node]) {
+            minDist[anc] = min(minDist[anc], dist);
+        }
+    }
+
+    int query(int node) {
+        int mn = LONG_LONG_MAX >> 2;
+        for(auto [anc, dist]: ancestors[node]) mn = min(mn, dist + minDist[anc]);
+        return mn;
+    }
+};
+
+signed main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<int>> edges(n + 1);
+    
+    for(int i=1;i<n;++i) {
+        int a, b;
+        cin >> a >> b;
         edges[a].push_back(b);
         edges[b].push_back(a);
     }
+    CD cd(edges);
+    
+    cd.set(1);
+    while(m--) {
+        int t, v;
+        cin >> t >> v;
 
-    centroid_decomposition();
-    update(1);
-
-    while(m--)
-    {
-        int t,v;
-        cin>>t>>v;
-        if(t == 1)update(v);
-        else cout<<query(v)<<endl;
+        if(t == 1) {
+            cd.set(v);
+        } else {
+            cout << cd.query(v) << endl;
+        }
     }
+
 }

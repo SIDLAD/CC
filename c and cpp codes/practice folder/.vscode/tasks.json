@@ -10,7 +10,15 @@
                 "${file}",
                 "-o",
                 "${fileDirname}/${fileBasenameNoExtension}",
-                "-std=c++23"
+                "-std=c++23",
+                "-fsanitize=address,undefined",
+                "-fno-sanitize-recover=all",
+                "-D_GLIBCXX_DEBUG",
+                "-Wall",
+                // "-Wshadow",
+                "-Werror=shadow=local",
+                "-Werror=return-type",
+                "-Werror=uninitialized"
             ],
             "options": {
                 "cwd": "${fileDirname}"

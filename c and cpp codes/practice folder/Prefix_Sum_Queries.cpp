@@ -59,127 +59,63 @@ struct Sum{
     Sum(int x):
         m(max(0ll, x)), l(max(0ll, x)), r(max(0ll, x)), t(x) {}
     Sum operator+ (const Sum& o) const {
-        debug(l, r, t, m);
-        debug(o.l, o.r, o.t, o.m);
         Sum s(0);
         s.l = max(l, t + o.l);
         s.r = max(o.r, o.t + r);
         s.t = t + o.t;
         s.m = max({m, o.m, r + o.l});
-        debug(s.m);
-        debug();
         return s;
     }
 };
 
-
-
-template <typename T = Sum, typename V = T>
-struct segtree
-{
+struct segtree { // non-lazy
     int n;
-    vector<T> tree;
-    // vector<V> lazy;
-    T zero = 0; // Change according to QUERY operation
-    // V lazy_zero = 0; // Change according to MODIFY operation
-
-    segtree(int sz)
-    {
-        n = sz;
-        tree.clear();
-        // lazy.clear();
-        tree.resize(2 * sz - 1, zero);
-        // lazy.resize(2 * sz - 1, lazy_zero);
+    vector<Sum> tree;
+    segtree(const vector<int>& a)  {
+        n = sz(a);
+        tree.resize(2 * n - 1, 0);
+        build(a);
     }
 
-    template <typename U>
-    segtree(vector<U> &v) : segtree(v.size())
-    {
-        build(v);
-    }
-
-    T combine(T a, T b)
-    {
-        // Change according to QUERY operation
-        return a + b;
-    }
-
-    template <typename U>
-    void build(vector<U> &v, int id = 0, int segl = 0, int segr = -1)
-    {
-        if (segr == -1)segr = n - 1;
-        if (segl == segr)
-        {
-            tree[id] = v[segl];  // Change according to MODIFY operation
+    void build(const vector<int>& a, int id = 0, int ss = 0, int se = -1) {
+        if(se == -1) se += n;
+        if(ss == se) {
+            tree[id] = a[ss];
             return;
         }
-        int mid = (segl + segr) / 2;
-        build(v, id + 1, segl, mid);
-        build(v, id + 2 * (mid - segl + 1), mid + 1, segr);
-        tree[id] = combine(tree[id + 1], tree[id + 2 * (mid - segl + 1)]);
+        int mid = ss + se >> 1;
+        int c1 = id + 1, c2 = id + 2 * (mid - ss + 1);
+        build(a, c1, ss, mid);
+        build(a, c2, mid + 1, se);
+        tree[id] = tree[c1] + tree[c2];
     }
 
-    // void propagate(int id, int segl, int segr)
-    // {
-        // if(lazy[id] == lazy_zero)return;
-        // if(segl != segr)
-        // {
-            // int mid = (segl + segr) / 2;
-            // array<int , 2> children= {id + 1, id + 2 * (mid - segl + 1)};
-            // for(auto child : children)
-            // {
-                // tree[child] = lazy[id];  // Change according to MODIFY operation
-                // lazy[child] = lazy[id];  // Change according to MODIFY operation
-            // }
-        // }
-        // lazy[id] = lazy_zero;
-    // }
-
-    template <typename U>
-    void modify(U val, int index_l, int index_r, int id = 0, int segl = 0, int segr = -1)
-    {
-        if (segr == -1)segr = n - 1;
-        if (index_l > index_r || index_l > segr || segl > index_r)
-        {
+    void modify(int i, int val, int id=0, int ss = 0, int se = -1) {
+        if(se == -1) se += n;
+        if(i < ss or i > se) return;
+        if(ss == se) {
+            tree[id] = val;
             return;
         }
-        // propagate(id, segl, segr);
-        
-        if (segl >= index_l && segr <= index_r)
-        {
-            tree[id] = val; // Change according to MODIFY operation
-            // lazy[id] = val; // Change according to MODIFY operation
-            return;
-        }
-        int mid = (segl + segr) / 2;
-        modify(val, index_l, index_r, id + 1, segl, mid);
-        modify(val, index_l, index_r, id + 2 * (mid - segl + 1), mid + 1, segr);
-        tree[id] = combine(tree[id + 1], tree[id + 2 * (mid - segl + 1)]);
+        int mid = ss + se >> 1;
+        int c1 = id + 1, c2 = id + 2 * (mid - ss + 1);
+        modify(i, val, c1, ss, mid);
+        modify(i, val, c2, mid + 1, se);
+        tree[id] = tree[c1] +tree[c2];
     }
-    template <typename U>
-    auto modify(U val, int index) { return modify(val, index, index); }
 
-    T query(int index_l, int index_r, int id = 0, int segl = 0, int segr = -1)
-    {
-        if (segr == -1)segr = n - 1;
-        if (index_l > index_r || index_l > segr || segl > index_r)
-        {
-            return zero;
-        }
-        // propagate(id, segl, segr);
-        
-        if (segl >= index_l && segr <= index_r)
-        {
+    Sum query(int l, int r, int id=0, int ss=0, int se=-1) {
+        if(se == -1) se += n;
+        if(r < ss or l > se) return 0;
+        if(l <= ss and se <= r) {
             return tree[id];
         }
-        int mid = (segl + segr) / 2;
-        T leftVal = query(index_l, index_r, id + 1, segl, mid);
-        T rightVal = query(index_l, index_r, id + 2 * (mid - segl + 1), mid + 1, segr);
-        return combine(leftVal, rightVal);
-    }
-    auto query(int index) { return query(index, index); }
-};
+        int mid = ss + se >> 1;
+        int c1 = id + 1, c2 = id + 2 * (mid - ss + 1);
 
+        return query(l, r, c1, ss, mid) + query(l, r, c2, mid + 1, se);
+    }
+};
 
 
 signed main(){
@@ -202,7 +138,7 @@ signed main(){
         if(t == 1) {
             int k, u;
             cin >> k >> u;
-            s.modify(u, --k);
+            s.modify(--k, u);
         } else {
             int a, b;
             cin >> a >> b;

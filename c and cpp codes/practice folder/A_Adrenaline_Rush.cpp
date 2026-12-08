@@ -52,9 +52,8 @@ struct fenwick
     }
     int query(int pos)
     {
-        pos++;
         int res = 0;
-        for(;pos > 0; pos &= pos - 1) res += s[pos - 1];
+        for(++pos ; pos --> 0; pos &= pos + 1) res += s[pos];
         return res;
     }
     
